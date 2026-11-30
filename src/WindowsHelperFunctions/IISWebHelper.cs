@@ -68,28 +68,52 @@ namespace WindowsHelperFunctions
       using var stream = new MemoryStream();
       using (var writer = new Utf8JsonWriter(stream))
       {
+        var serverManager = new ServerManager();
+        SiteCollection sites = serverManager.Sites;
+
+
         writer.WriteStartArray();
 
-        var siteCollection = new ServerManager().Sites;
-        
-        foreach (Site site in siteCollection)
+        foreach (var site in sites)
         {
-          foreach (Binding binding in site.Bindings)
+          writer.WriteStartObject();
+          writer.WriteString("env-hostname", Environment.MachineName);
+          writer.WriteString("dns-hostname", System.Net.Dns.GetHostName());
+          writer.WriteString("dns-hostentry", System.Net.Dns.GetHostEntry("").HostName);
+          writer.WriteString("siteName", site.Name);
+          writer.WriteStartArray("bindings");
+          foreach (var binding in site.Bindings)
           {
             writer.WriteStartObject();
-            writer.WriteString("siteName", site.Name);
             writer.WriteString("protocol", binding.Protocol);
+            writer.WriteString("hostname", binding.Host);
             writer.WriteString("certificateStoreName", binding.CertificateStoreName);
+            writer.WriteStartArray("applications");
+            foreach (var application in site.Applications)
+            {
+              writer.WriteStartObject();
+              writer.WriteString("path", application.Path);
+              writer.WriteStartArray("virtualDirectories");
+              foreach (var virtualDirectory in application.VirtualDirectories)
+              {
+                writer.WriteStartObject();
+                writer.WriteString("path", virtualDirectory.Path);
+                writer.WriteString("physicalPath", virtualDirectory.PhysicalPath);
+                writer.WriteEndObject();
+              }
+              writer.WriteEndArray();
+              writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
             writer.WriteEndObject();
           }
+          writer.WriteEndArray();
+          writer.WriteEndObject();
         }
         writer.WriteEndArray();
       }
-
       return Encoding.UTF8.GetString(stream.ToArray());
     }
-
-
   }
 }
 
