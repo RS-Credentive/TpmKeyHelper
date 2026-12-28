@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.Json;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace WindowsHelperFunctions
 {
@@ -23,7 +24,7 @@ namespace WindowsHelperFunctions
         return -2;
       }
 
-      String bindings;
+      string bindings;
 
       try
       {
@@ -50,8 +51,15 @@ namespace WindowsHelperFunctions
     }
 
     [UnmanagedCallersOnly(EntryPoint = "get_binding_buffer_size")]
-    public static int GetBindingBufferSize()
+    public static int GetBindingBufferSize(nint errorBuffer, int errorBufferLength)
     {
+      // Make sure we're being called from windows
+      if (!OperatingSystem.IsWindows())
+      {
+        SharedFunctions.WriteError(errorBuffer, errorBufferLength, "This libarary will only work on Windows.");
+        return -2;
+      }
+
       try
       {
         return Encoding.UTF8.GetByteCount(GetBindings());
@@ -63,7 +71,7 @@ namespace WindowsHelperFunctions
       }
     }
 
-    public static String GetBindings()
+    public static string GetBindings()
     {
       using var stream = new MemoryStream();
       using (var writer = new Utf8JsonWriter(stream))
@@ -113,6 +121,38 @@ namespace WindowsHelperFunctions
         writer.WriteEndArray();
       }
       return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    [UnmanagedCallersOnly(EntryPoint = "restart_iis_site")]
+    public static int RestartIisSite(
+      nint siteIdentifierBuffer, int siteIdentifierBufferLength,
+      nint errorBuffer, int errorBufferLength)
+    {
+      if (siteIdentifierBuffer == 0 || siteIdentifierBufferLength <= 0)
+      {
+        SharedFunctions.WriteError(errorBuffer, errorBufferLength, "Zero length buffer passed to RestartIisSite");
+        return -1;
+      }
+        
+
+      byte[] siteIdentifierBytes = new byte[siteIdentifierBufferLength];
+      Marshal.Copy(siteIdentifierBuffer, siteIdentifierBytes, 0, siteIdentifierBufferLength);
+
+      string siteIdentifer = Encoding.UTF8.GetString(siteIdentifierBytes);
+
+      var serverManager = new ServerManager();
+      SiteCollection sites = serverManager.Sites;
+
+      foreach (var site in sites)
+      {
+        if (site.Name == siteIdentifer)
+        {
+          site.Stop();
+          site.Start();
+        }
+      }
+
+      return 0;
     }
   }
 }
