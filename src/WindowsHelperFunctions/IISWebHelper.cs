@@ -138,21 +138,31 @@ namespace WindowsHelperFunctions
       byte[] siteIdentifierBytes = new byte[siteIdentifierBufferLength];
       Marshal.Copy(siteIdentifierBuffer, siteIdentifierBytes, 0, siteIdentifierBufferLength);
 
-      string siteIdentifer = Encoding.UTF8.GetString(siteIdentifierBytes);
+      string siteIdentifier = Encoding.UTF8.GetString(siteIdentifierBytes);
 
       var serverManager = new ServerManager();
       SiteCollection sites = serverManager.Sites;
 
+      bool matchFound = false;
+
       foreach (var site in sites)
       {
-        if (site.Name == siteIdentifer)
+        if (site.Name == siteIdentifier)
         {
+          matchFound = true;
           site.Stop();
           site.Start();
         }
       }
 
-      return 0;
+      if (matchFound)
+      {
+        return 0;
+      } else
+      {
+        SharedFunctions.WriteError(errorBuffer, errorBufferLength, $"Site {siteIdentifier} not found.");
+        return -1;
+      }
     }
   }
 }
