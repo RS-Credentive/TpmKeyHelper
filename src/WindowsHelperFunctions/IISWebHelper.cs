@@ -64,9 +64,10 @@ namespace WindowsHelperFunctions
       {
         return Encoding.UTF8.GetByteCount(GetBindings());
       }
-      catch (Exception)
+      catch (Exception e)
       {
         // If anything goes wrong, return -1 to indicate an error.
+        SharedFunctions.WriteError(errorBuffer, errorBufferLength, e.Message);
         return -1;
       }
     }
@@ -85,9 +86,9 @@ namespace WindowsHelperFunctions
         foreach (var site in sites)
         {
           writer.WriteStartObject();
-          writer.WriteString("env-hostname", Environment.MachineName);
-          writer.WriteString("dns-hostname", System.Net.Dns.GetHostName());
-          writer.WriteString("dns-hostentry", System.Net.Dns.GetHostEntry("").HostName);
+          writer.WriteString("envHostname", Environment.MachineName);
+          writer.WriteString("dnsHostname", System.Net.Dns.GetHostName());
+          writer.WriteString("dnsHostentry", System.Net.Dns.GetHostEntry("").HostName);
           writer.WriteString("siteName", site.Name);
           writer.WriteStartArray("bindings");
           foreach (var binding in site.Bindings)
