@@ -22,7 +22,7 @@ public sealed class TpmKeyHelperTests : IDisposable
   private readonly String container;
   private nint containerPtr;
   private readonly String subject;
-  private nint subjectPtr;
+  private nint subjectDnPtr;
   private int errorBufferLength = 1024;
   private nint errorBuffer;
 
@@ -38,7 +38,7 @@ public sealed class TpmKeyHelperTests : IDisposable
     container = $"TestTpmContainer-{Guid.NewGuid()}";
     containerPtr = Marshal.StringToCoTaskMemUTF8(container);
     subject = "CN=XUnitTpmTest";
-    subjectPtr = Marshal.StringToCoTaskMemUTF8(subject);
+    subjectDnPtr = Marshal.StringToCoTaskMemUTF8(subject);
     errorBuffer = Marshal.AllocHGlobal(errorBufferLength);
   }
 
@@ -46,14 +46,14 @@ public sealed class TpmKeyHelperTests : IDisposable
   {
     Marshal.FreeCoTaskMem(aliasPtr);
     Marshal.FreeCoTaskMem(containerPtr);
-    Marshal.FreeCoTaskMem(subjectPtr);
+    Marshal.FreeCoTaskMem(subjectDnPtr);
     Marshal.FreeHGlobal(errorBuffer);
   }
 
   [Theory]
-  [InlineData(0, "alias")]
-  [InlineData(1, "container")]
-  [InlineData(2, "subjectDn")]
+  [InlineData(0, "aliasPtr")]
+  [InlineData(1, "containerPtr")]
+  [InlineData(2, "subjectDnPtr")]
   public void GenerateTpmKey_ReturnsErrorWhenARequiredArgumentIsMissing(
       int missingArgumentIndex,
       string expectedParameterName)
@@ -61,7 +61,7 @@ public sealed class TpmKeyHelperTests : IDisposable
     int result = generateTpmKeyFunctionPointer(
         missingArgumentIndex == 0 ? 0 : aliasPtr,
         missingArgumentIndex == 1 ? 0 : containerPtr,
-        missingArgumentIndex == 2 ? 0 : subjectPtr,
+        missingArgumentIndex == 2 ? 0 : subjectDnPtr,
         errorBuffer, errorBufferLength);
 
 
@@ -74,7 +74,7 @@ public sealed class TpmKeyHelperTests : IDisposable
   [Fact]
   public void GenerateTpmKey_GeneratesKeySuccessfully()
   {
-    int result = generateTpmKeyFunctionPointer(aliasPtr, containerPtr, subjectPtr, errorBuffer, 256);
+    int result = generateTpmKeyFunctionPointer(aliasPtr, containerPtr, subjectDnPtr, errorBuffer, 256);
 
     // Check that the result is 0, indicating success
     Assert.Equal(0, result);
